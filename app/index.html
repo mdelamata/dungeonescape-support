@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dungeon Escape: Cards &amp; Dice – No one has ever left</title>
+<meta name="description" content="A brutal little roguelike of cards and dice, drawn in 1-bit ink. Wake up in a cell, survive thirteen cards and reach the last gate. For iPhone, fully offline.">
+<meta name="theme-color" content="#0A0A0A">
+<meta property="og:title" content="Dungeon Escape: Cards &amp; Dice">
+<meta property="og:description" content="No one has ever left. A grimdark 1-bit roguelike of cards and dice for iPhone.">
+<meta property="og:image" content="https://mdelamata.github.io/dungeonescape-support/app/img/icon.png">
+<link rel="icon" href="img/icon.png">
+<style>
+/* Dungeon Escape: 1-bit ink (same values and fonts as Packages/GrimDesignSystem) */
+@font-face{font-family:"UnifrakturCook";src:url("../fonts/UnifrakturCook-Bold.ttf") format("truetype");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Pixelify Sans";src:url("../fonts/PixelifySans.ttf") format("truetype");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Silkscreen";src:url("../fonts/Silkscreen-Regular.ttf") format("truetype");font-weight:100 900;font-display:swap}
+:root{
+  --void:#0A0A0A; --stone:#1C1C1C; --ink:#F2F2F2; --dim:#8C8C8C; --faint:#474747;
+  --title:"UnifrakturCook",serif; --font:"Pixelify Sans",ui-monospace,Menlo,monospace; --label:"Silkscreen",ui-monospace,monospace;
+  --cut:polygon(0 9px,3px 9px,3px 6px,6px 6px,6px 3px,9px 3px,9px 0,calc(100% - 9px) 0,calc(100% - 9px) 3px,calc(100% - 6px) 3px,calc(100% - 6px) 6px,calc(100% - 3px) 6px,calc(100% - 3px) 9px,100% 9px,100% calc(100% - 9px),calc(100% - 3px) calc(100% - 9px),calc(100% - 3px) calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) calc(100% - 3px),calc(100% - 9px) calc(100% - 3px),calc(100% - 9px) 100%,9px 100%,9px calc(100% - 3px),6px calc(100% - 3px),6px calc(100% - 6px),3px calc(100% - 6px),3px calc(100% - 9px),0 calc(100% - 9px));
+  --bg:var(--void); --fg:var(--ink);
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{font-family:var(--font);font-weight:400;background:var(--bg);color:var(--fg);transition:background .6s ease,color .6s ease;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body[data-tone="stone"]{--bg:var(--stone)}
+img{display:block;max-width:100%}
+a{color:inherit}
+.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+.eyebrow{font-family:var(--label);font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--dim)}
+h1,h2,h3{font-family:var(--title);font-weight:700;line-height:1.02}
+h1{font-size:clamp(46px,8vw,96px)}
+h2{font-size:clamp(34px,5vw,60px)}
+p.lead{font-size:clamp(17px,2vw,21px);line-height:1.5;color:#C9C9C9;max-width:32em}
+
+/* progress */
+#bar{position:fixed;inset:0 auto auto 0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:#fff;z-index:50;mix-blend-mode:difference}
+
+/* nav */
+nav{position:fixed;top:0;left:0;right:0;z-index:40;padding:14px 0;transition:background .4s,backdrop-filter .4s}
+nav.solid{background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--title);font-size:25px}
+.brand img{width:34px;height:34px;border-radius:8px;border:1px solid var(--faint)}
+.navcta{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;font-family:var(--label);text-transform:uppercase;clip-path:var(--cut);background:var(--ink);color:var(--void);text-decoration:none;font-size:13px;transition:background .2s}
+.navcta:hover{background:var(--dim)}
+
+/* badge */
+.badge{display:inline-block;transition:transform .2s}
+.badge:hover{transform:translateY(-2px) scale(1.03)}
+.badge img{height:56px;width:auto}
+/* Before the launch <body data-live="no"> shows "Coming soon" instead of the App Store badge; set it to "yes" on release day. */
+.soon{display:none;position:relative;font-family:var(--label);text-transform:uppercase;font-size:15px;padding:17px 24px;clip-path:var(--cut);background:var(--ink)}
+.soon::before{content:"";position:absolute;inset:3px;background:var(--void);clip-path:var(--cut)}
+.soon b{position:relative;font-weight:400;color:var(--ink)}
+body[data-live="no"] .badge{display:none} body[data-live="no"] .soon{display:inline-block}
+
+/* thin double line, square corners: the frame of every card in the game */
+.frame{border:1px solid var(--ink);outline:1px solid var(--ink);outline-offset:3px}
+/* ordered dither, as in the drawings */
+.dither{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 70% 45%,rgba(242,242,242,.34),transparent 46%);
+  -webkit-mask:conic-gradient(#000 25%,transparent 0) 0 0/8px 8px;mask:conic-gradient(#000 25%,transparent 0) 0 0/8px 8px}
+
+/* phone with bezel */
+.phone{--w:300px;width:var(--w);aspect-ratio:1320/2868;position:relative;container-type:inline-size;flex:none;
+  filter:drop-shadow(0 0 1px #666)}
+.phone .body{position:absolute;inset:-3.4cqw;border-radius:17.5cqw;
+  background:linear-gradient(145deg,#4a4a50 0%,#1b1b1d 18%,#0e0e10 50%,#232326 85%,#55555c 100%);padding:2.6cqw}
+.phone .body::before{content:"";position:absolute;inset:.7cqw;border-radius:16.8cqw;border:.5cqw solid #000;pointer-events:none}
+.phone .btn{position:absolute;background:#2b2b2f;width:1cqw;border-radius:1cqw}
+.phone .b1{left:-1cqw;top:22%;height:4.5%}.phone .b2{left:-1cqw;top:30%;height:8%}.phone .b3{left:-1cqw;top:40%;height:8%}
+.phone .b4{right:-1cqw;top:33%;height:12%}
+.phone .screen{position:absolute;inset:0;border-radius:13cqw;overflow:hidden;background:#000;z-index:1}
+.phone .screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.04);transition:opacity .55s ease,transform .8s ease}
+.phone .screen img.on{opacity:1;transform:none}
+.phone .island{position:absolute;z-index:3;top:2.4cqw;left:50%;width:28cqw;height:8.2cqw;margin-left:-14cqw;border-radius:8cqw;background:#000}
+.phone .gloss{position:absolute;inset:0;border-radius:13cqw;z-index:4;pointer-events:none;
+  background:linear-gradient(115deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,0) 30%)}
+
+/* hero */
+.hero{position:relative;min-height:100svh;padding:120px 0 80px;overflow:hidden;display:flex;align-items:center}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center;position:relative;z-index:2}
+.hero .app{display:flex;align-items:center;gap:16px;margin-bottom:28px}
+.hero .app img{width:84px;height:84px;border-radius:19px;box-shadow:0 0 0 1px var(--faint)}
+.hero .app b{font-family:var(--title);font-size:27px;display:block}
+.hero .app span{color:var(--dim);font-size:16px}
+.hero h1{margin-bottom:24px}
+.hero .row{display:flex;flex-wrap:wrap;gap:18px 24px;align-items:center;margin-top:34px}
+.hero .note{font-size:16px;color:var(--dim)}
+.hero .stage{display:flex;justify-content:center;position:relative}
+.hero .phone{--w:min(330px,70vw);transform:rotate(4deg) translateY(var(--py,0px));transition:transform .15s linear}
+.floaty{position:absolute;z-index:5;font-size:18px;background:var(--void);color:var(--ink);padding:12px 18px;animation:bob 5s steps(8) infinite}
+.floaty small{display:block;font-family:var(--label);font-size:12px;text-transform:uppercase;color:var(--dim);margin-bottom:2px}
+.floaty.f1{left:-4%;top:22%}
+.floaty.f2{right:-2%;bottom:20%;animation-delay:-2.4s}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.scrollhint{position:absolute;bottom:22px;left:50%;translate:-50% 0;font-family:var(--label);font-size:12px;text-transform:uppercase;opacity:.7;z-index:2}
+.scrollhint::after{content:"";display:block;width:1.5px;height:30px;margin:8px auto 0;background:#fff;transform-origin:top;animation:drip 1.8s ease-in-out infinite}
+@keyframes drip{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+
+/* story */
+.story{position:relative}
+.story .wrap{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:60px}
+.story .sticky{position:sticky;top:0;height:100svh;display:flex;align-items:center;justify-content:center;order:2}
+.story .sticky .phone{--w:min(340px,calc((100svh - 120px)*.4601))}
+.steps{order:1}
+.step{min-height:100svh;display:flex;flex-direction:column;justify-content:center;gap:18px;opacity:.25;transition:opacity .5s,transform .5s;transform:translateX(-14px)}
+.step.active{opacity:1;transform:none}
+.step .num{font-family:var(--label);font-size:72px;line-height:1;color:var(--faint)}
+.step .mini{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips span{font-size:16px;padding:7px 13px;border:1px solid var(--faint)}
+
+/* features */
+.features{padding:140px 0}
+.features header{max-width:760px;margin-bottom:56px}
+.features header h2{margin:14px 0 18px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:20px}
+.tile{background:var(--void);padding:28px;grid-column:span 4;display:flex;flex-direction:column;gap:10px;min-height:230px;
+  opacity:0;transform:translateY(34px);transition:opacity .7s ease,transform .7s ease,box-shadow .3s}
+.tile.in{opacity:1;transform:none}
+.tile:hover{transform:translateY(-4px)}
+.tile.wide{grid-column:span 8}
+.tile.white{background:var(--ink);color:var(--void)} .tile.white .eyebrow{color:var(--faint)} .tile.white p{color:var(--stone)}
+.tile h3{font-size:31px;line-height:1.1}
+.tile p{font-size:18px;line-height:1.4;color:#B9B9B9}
+.tile .big{font-family:var(--label);font-size:64px;line-height:1;margin-top:auto}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
+.modes b{font-weight:400;border:1px solid var(--faint);padding:14px;font-size:19px}
+.modes small{display:block;color:var(--dim);font-size:16px;margin-top:2px}
+.dice{display:flex;gap:8px;margin-top:auto}
+.dice svg{width:46px;height:46px}
+
+/* the last gate */
+.plans{padding:140px 0;text-align:center}
+.plans h2{margin:14px auto 18px;max-width:14em}
+.plans p.lead{margin-inline:auto}
+/* cta */
+.cta{position:relative;padding:150px 0 110px;text-align:center;overflow:hidden;background:var(--void)}
+.cta .dither{background:radial-gradient(circle at 50% 40%,rgba(242,242,242,.3),transparent 42%)}
+.cta .wrap{position:relative;z-index:2}
+.cta img.icon{width:128px;height:128px;border-radius:29px;margin:0 auto 32px;box-shadow:0 0 0 1px var(--dim)}
+.cta h2{margin-bottom:18px}
+.cta .badge,.cta .soon{margin-top:34px}
+.cta .badge img{height:64px}
+footer{background:var(--void);color:var(--dim);padding:0 0 40px;text-align:center;font-size:16px}
+footer a{margin:0 10px}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(28px);transition:opacity .8s ease,transform .8s ease}
+.rv.in{opacity:1;transform:none}
+
+@media (max-width:900px){
+  .hero{padding-top:100px}
+  .hero .wrap{grid-template-columns:minmax(0,1fr);text-align:center}
+  .hero .app,.hero .row{justify-content:center}
+  .hero .stage{margin-top:20px}
+  .floaty{display:none}
+  .story .wrap{grid-template-columns:minmax(0,1fr)}
+  .story .sticky{display:none}
+  .step{min-height:auto;padding:70px 0;opacity:1;transform:none;align-items:center;text-align:center}
+  .step .mini{display:block;--w:min(270px,66vw);margin:20px 0 4px}
+  .step .mini.phone{--w:min(270px,66vw)}
+  .step .num{font-size:56px}
+  .chips{justify-content:center}
+  .tile,.tile.wide{grid-column:span 12;min-height:0}
+  .features,.plans{padding:90px 0}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  .rv,.tile{opacity:1;transform:none}
+}
+</style>
+</head>
+<body data-tone="void" data-live="no">
+<div id="bar"></div>
+
+<nav id="nav"><div class="wrap">
+  <a class="brand" href="#top"><img src="img/icon.png" alt="">Dungeon Escape</a>
+  <a class="navcta" href="#get">Get the app</a>
+</div></nav>
+
+<!-- HERO -->
+<header class="hero" id="top" data-tone="void">
+  <div class="dither" aria-hidden="true"></div>
+  <div class="wrap">
+    <div>
+      <div class="app rv"><img src="img/icon.png" alt="Dungeon Escape app icon"><div><b>Dungeon Escape: Cards &amp; Dice</b><span>Grimdark 1-bit roguelike</span></div></div>
+      <h1 class="rv">No one has<br>ever left.</h1>
+      <p class="lead rv">You wake up in a cell with nothing. Thirteen cards and a handful of dice stand between you and the way out. You will die. Then you will try again.</p>
+      <div class="row rv" id="get">
+        <a class="badge" href="https://apps.apple.com/app/id6851367125" aria-label="Download on the App Store"><img src="img/appstore-badge.svg" alt="Download on the App Store"></a><span class="soon"><b>Coming soon to the App Store</b></span>
+        <span class="note">iPhone · Works fully offline</span>
+      </div>
+    </div>
+    <div class="stage rv">
+      <div class="floaty f1 frame"><small>Strength 7</small>Force the lock</div>
+      <div class="phone" id="heroPhone">
+        <span class="btn b1"></span><span class="btn b2"></span><span class="btn b3"></span><span class="btn b4"></span>
+        <div class="body"></div>
+        <div class="screen"><img class="on" src="img/s02.png" alt="Dungeon Escape: fighting a skeleton horde with dice"></div>
+        <div class="island"></div>
+      </div>
+      <div class="floaty f2 frame"><small>Card 7 of 15</small>You died</div>
+    </div>
+  </div>
+  <div class="scrollhint">Scroll</div>
+</header>
+
+<!-- STORY -->
+<section class="story" id="story" data-tone="stone">
+  <div class="wrap">
+    <div class="steps">
+      <article class="step" data-i="0">
+        <div class="num">01</div>
+        <span class="eyebrow">Dungeon Escape</span>
+        <h2>No one has<br>ever left.</h2>
+        <p class="lead">You wake up in a cell. They took everything, and the door is open. Between you and the way out: thirteen cards, and whatever waits at the last gate.</p>
+        <div class="chips"><span>A new dungeon every run</span><span>15 steps to the way out</span></div>
+        <div class="mini phone"><div class="body"></div><div class="screen"><img class="on" src="img/s01.png" alt="" loading="lazy"></div><div class="island"></div></div>
+      </article>
+      <article class="step" data-i="1">
+        <div class="num">02</div>
+        <span class="eyebrow">Fight with dice</span>
+        <h2>Roll the bones.<br>Break the dead.</h2>
+        <p class="lead">Enemies have no health bar. They have targets. Roll, then place each die where it breaks something. What you leave standing hits back.</p>
+        <div class="chips"><span>Double six: one more die</span><span>Double one: you miss</span></div>
+        <div class="mini phone"><div class="body"></div><div class="screen"><img class="on" src="img/s02.png" alt="" loading="lazy"></div><div class="island"></div></div>
+      </article>
+      <article class="step" data-i="2">
+        <div class="num">03</div>
+        <span class="eyebrow">Six prisoners</span>
+        <h2>Choose who<br>dies next.</h2>
+        <p class="lead">Beggar, Thief, Deserter, Heretic, Witch and Gravedigger. Strength, agility and wisdom decide what each of them can get away with.</p>
+        <div class="chips"><span>None starts with a weapon</span></div>
+        <div class="mini phone"><div class="body"></div><div class="screen"><img class="on" src="img/s03.png" alt="" loading="lazy"></div><div class="island"></div></div>
+      </article>
+      <article class="step" data-i="3">
+        <div class="num">04</div>
+        <span class="eyebrow">Every card is a decision</span>
+        <h2>How far will<br>you dare?</h2>
+        <p class="lead">A reliquary, sealed with wax and old words. Break the seal, read what it says, or leave it to whoever comes next. The better the prize, the more it costs to be wrong.</p>
+        <div class="chips"><span>Traps</span><span>Chests</span><span>Shrines</span><span>Rituals</span></div>
+        <div class="mini phone"><div class="body"></div><div class="screen"><img class="on" src="img/s04.png" alt="" loading="lazy"></div><div class="island"></div></div>
+      </article>
+      <article class="step" data-i="4">
+        <div class="num">05</div>
+        <span class="eyebrow">Merchants</span>
+        <h2>Coin first.<br>Questions never.</h2>
+        <p class="lead">Swords, wands, armour, potions and charms, if you can pay. One merchant sells only flasks. Another does not take coins. She takes it warm.</p>
+        <div class="mini phone"><div class="body"></div><div class="screen"><img class="on" src="img/s05.png" alt="" loading="lazy"></div><div class="island"></div></div>
+      </article>
+      <article class="step" data-i="5">
+        <div class="num">06</div>
+        <span class="eyebrow">Permadeath</span>
+        <h2>You will die.<br>Try again.</h2>
+        <p class="lead">One life, one run. When the torch goes out, all you keep is what you have learned. Pick another wretch and go back in.</p>
+        <div class="mini phone"><div class="body"></div><div class="screen"><img class="on" src="img/s06.png" alt="" loading="lazy"></div><div class="island"></div></div>
+      </article>
+    </div>
+    <div class="sticky">
+      <div class="phone" id="storyPhone">
+        <span class="btn b1"></span><span class="btn b2"></span><span class="btn b3"></span><span class="btn b4"></span>
+        <div class="body"></div>
+        <div class="screen">
+          <img class="on" src="img/s01.png" alt="Title screen: a castle on a mountain under a crescent moon" data-i="0">
+          <img src="img/s02.png" alt="Combat against a skeleton horde, with dice to place" data-i="1">
+          <img src="img/s03.png" alt="The six prisoners to choose from" data-i="2">
+          <img src="img/s04.png" alt="The Reliquary card and its choices" data-i="3">
+          <img src="img/s05.png" alt="The merchant and his wares" data-i="4">
+          <img src="img/s06.png" alt="The You Died screen" data-i="5">
+        </div>
+        <div class="island"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features" data-tone="stone">
+  <div class="wrap">
+    <header class="rv">
+      <span class="eyebrow">Hard on purpose</span>
+      <h2>A small dungeon<br>that wants you to stay.</h2>
+      <p class="lead">Short runs, one card at a time. No two dungeons deal the same way, and nothing carries over but what you have learned.</p>
+    </header>
+    <div class="grid">
+      <div class="tile frame wide">
+        <span class="eyebrow">The deck</span>
+        <h3>Every card wants something</h3>
+        <p>No card appears twice in the same dungeon. You read it, you choose, you roll.</p>
+        <div class="modes">
+          <b>Enemies<small>From rats to liches</small></b>
+          <b>Traps<small>Several rolls to survive</small></b>
+          <b>Events<small>Leave, or push your luck</small></b>
+          <b>Merchants<small>Three, and none are friends</small></b>
+        </div>
+      </div>
+      <div class="tile frame white">
+        <span class="eyebrow">Permadeath</span>
+        <h3>One life</h3>
+        <p>When you die, the run is over. Pick a wretch and start again.</p>
+        <div class="big">1 HP</div>
+      </div>
+      <div class="tile frame">
+        <span class="eyebrow">Dice</span>
+        <h3>Place them well</h3>
+        <p>Your weapon adds to every die. Your fists take away.</p>
+        <div class="dice"><svg viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true"><path fill="#F2F2F2" d="M2 0h10v1h1v1h1v10h-1v1h-1v1H2v-1H1v-1H0V2h1V1h1z"/><path fill="#0A0A0A" d="M2 2h2v2h-2z"/><path fill="#0A0A0A" d="M10 2h2v2h-2z"/><path fill="#0A0A0A" d="M2 6h2v2h-2z"/><path fill="#0A0A0A" d="M10 6h2v2h-2z"/><path fill="#0A0A0A" d="M2 10h2v2h-2z"/><path fill="#0A0A0A" d="M10 10h2v2h-2z"/></svg><svg viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true"><path fill="#F2F2F2" d="M2 0h10v1h1v1h1v10h-1v1h-1v1H2v-1H1v-1H0V2h1V1h1z"/><path fill="#0A0A0A" d="M2 2h2v2h-2z"/><path fill="#0A0A0A" d="M10 2h2v2h-2z"/><path fill="#0A0A0A" d="M2 10h2v2h-2z"/><path fill="#0A0A0A" d="M10 10h2v2h-2z"/></svg><svg viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true"><path fill="#F2F2F2" d="M2 0h10v1h1v1h1v10h-1v1h-1v1H2v-1H1v-1H0V2h1V1h1z"/><path fill="#0A0A0A" d="M6 6h2v2h-2z"/></svg></div>
+      </div>
+      <div class="tile frame">
+        <span class="eyebrow">Ink</span>
+        <h3>Drawn in two colours</h3>
+        <p>Black and white, like an old engraving. Every drawing and every sound is made by the game itself.</p>
+      </div>
+      <div class="tile frame">
+        <span class="eyebrow">Offline</span>
+        <h3>No ads. No account.</h3>
+        <p>It works underground, where it belongs. Your runs stay on your iPhone.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- THE LAST GATE: no spoilers, never say who or what is there -->
+<section class="plans" data-tone="void">
+  <div class="wrap">
+    <span class="eyebrow rv">The last gate</span>
+    <h2 class="rv">What is behind it?</h2>
+    <p class="lead rv">Nobody has come back to tell. We will not either.</p>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta" data-tone="void">
+  <div class="dither" aria-hidden="true"></div>
+  <div class="wrap">
+    <img class="icon rv" src="img/icon.png" alt="Dungeon Escape app icon">
+    <h2 class="rv">The door is open.</h2>
+    <p class="lead rv" style="margin-inline:auto">It always was. That is what should worry you.</p>
+    <div class="rv"><a class="badge" href="https://apps.apple.com/app/id6851367125" aria-label="Download on the App Store"><img src="img/appstore-badge.svg" alt="Download on the App Store"></a><span class="soon"><b>Coming soon to the App Store</b></span></div>
+  </div>
+</section>
+<footer data-tone="void">
+  <a href="../support.html">Support</a>·<a href="../privacy.html">Privacy</a>
+  <p style="margin-top:14px;font-size:14px">App Store is a service mark of Apple Inc.</p>
+</footer>
+
+<script>
+(()=>{
+const $=(s,c=document)=>[...c.querySelectorAll(s)];
+const body=document.body, nav=$('#nav')[0], bar=$('#bar')[0];
+
+// reveal
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
+$('.rv,.tile').forEach((el,i)=>{el.style.transitionDelay=(el.classList.contains('tile')?(i%3)*80:0)+'ms';io.observe(el)});
+
+// story: active step swaps the screen in the sticky phone
+const imgs=$('#storyPhone .screen img'), steps=$('.step');
+const so=new IntersectionObserver(es=>es.forEach(e=>{
+  if(e.isIntersecting){
+    steps.forEach(s=>s.classList.toggle('active',s===e.target));
+    const i=+e.target.dataset.i; imgs.forEach(im=>im.classList.toggle('on',+im.dataset.i===i));
+  }
+}),{rootMargin:'-45% 0px -45% 0px'});
+steps.forEach(s=>so.observe(s));
+
+// background tone follows the section under the viewport middle
+const tones=$('[data-tone]').filter(el=>el!==body);
+function tone(){
+  const mid=innerHeight*.5; let t='void';
+  for(const el of tones){const r=el.getBoundingClientRect(); if(r.top<=mid&&r.bottom>mid){t=el.dataset.tone;break}}
+  if(body.dataset.tone!==t)body.dataset.tone=t;
+}
+
+// scroll effects
+const hero=$('#heroPhone')[0];
+let tick=false;
+function onScroll(){
+  const y=scrollY, max=document.documentElement.scrollHeight-innerHeight;
+  bar.style.transform='scaleX('+(max>0?y/max:0)+')';
+  nav.classList.toggle('solid',y>40);
+  if(hero&&y<innerHeight*1.2){hero.style.setProperty('--py',(-y*.12)+'px');hero.style.transform='rotate('+(4-Math.min(y/innerHeight,1)*4)+'deg) translateY('+(-y*.12)+'px)'}
+  tone(); tick=false;
+}
+addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(onScroll)}},{passive:true});
+addEventListener('resize',onScroll);
+onScroll();
+
+// logo and "Get the app" scroll to the very top. Anchor links are unreliable in iOS Safari
+// (same hash twice does nothing, fixed nav), so scroll explicitly.
+$('a[href="#top"],a[href="#get"]').forEach(a=>a.addEventListener('click',e=>{
+  e.preventDefault();
+  scrollTo({top:0,left:0,behavior:'smooth'});
+  history.replaceState(null,'',location.pathname+location.search);
+}));
+})();
+</script>
+</body>
+</html>

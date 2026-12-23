@@ -1,0 +1,27 @@
+/* Dungeon Escape: 1-bit ink, same colors and fonts as the game (Packages/GrimDesignSystem). */
+@font-face { font-family: "UnifrakturCook"; src: url("fonts/UnifrakturCook-Bold.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Pixelify Sans"; src: url("fonts/PixelifySans.ttf") format("truetype"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Silkscreen"; src: url("fonts/Silkscreen-Regular.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+:root { --void: #0A0A0A; --stone: #1C1C1C; --ink: #F2F2F2; --dim: #8C8C8C; --faint: #474747; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--stone); color: var(--ink); font: 400 19px/1.5 "Pixelify Sans", ui-monospace, Menlo, monospace; -webkit-text-size-adjust: 100%; }
+header { background: var(--void); padding: 28px 20px 32px; border-bottom: 1px solid var(--ink); box-shadow: 0 3px 0 var(--void), 0 4px 0 var(--ink); }
+header .wrap { max-width: 680px; margin: 0 auto; }
+header a { color: var(--dim); text-decoration: none; font-family: "Silkscreen", monospace; font-size: 14px; text-transform: uppercase; }
+header h1 { margin: 12px 0 0; font: 700 46px/1.05 "UnifrakturCook", serif; }
+main { max-width: 680px; margin: 0 auto; padding: 28px 20px 48px; }
+h2 { font: 700 29px/1.15 "UnifrakturCook", serif; margin: 36px 0 8px; }
+strong { font-weight: 600; }
+.muted { color: var(--dim); font-size: 16px; }
+a { color: var(--ink); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.card, details { background: var(--void); border: 1px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 3px; margin: 18px 4px; }
+.card { padding: 8px 20px; }
+details { padding: 4px 20px; border-color: var(--dim); outline-color: var(--dim); }
+details[open] { border-color: var(--ink); outline-color: var(--ink); }
+summary { cursor: pointer; padding: 14px 0; }
+details p { margin: 0 0 16px; color: #C9C9C9; }
+footer { max-width: 680px; margin: 0 auto; padding: 0 20px 40px; font-size: 16px; }
+footer a { color: var(--dim); margin-right: 16px; }
+.lead { font-size: 21px; }
+ul { padding-left: 20px; }
+li { margin: 6px 0; }
